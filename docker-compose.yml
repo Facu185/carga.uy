@@ -15,10 +15,14 @@
 #   http://localhost:8085/gubuy/admin/  (Keycloak: usuarios de gub.uy)
 #
 # Los valores de entorno salen de .env (copiar de .env.example).
+# restart: unless-stopped en los servicios permanentes: si se reinicia Docker o el nodo (por ejemplo,
+# al pausar y reanudar el entorno de Elastic Cloud), vuelven a arrancar solos. El generador no lo
+# lleva porque se corre a mano con `docker compose run`.
 
 services:
 
   db:
+    restart: unless-stopped
     image: postgis/postgis:17-3.5
     platform: linux/amd64
     environment:
@@ -36,6 +40,7 @@ services:
       retries: 15
 
   central:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: docker/central/Dockerfile
@@ -97,6 +102,7 @@ services:
         condition: service_healthy
 
   balanzas:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: docker/balanzas/Dockerfile
@@ -111,6 +117,7 @@ services:
       - "8081:8080"
 
   tracking:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: docker/tracking/Dockerfile
@@ -139,6 +146,7 @@ services:
 
   # Frontend React servido por nginx. /carga/* se reenvia al central: un solo origen, sin CORS (ADR 0004).
   frontend:
+    restart: unless-stopped
     build:
       context: carga-front
     ports:
@@ -155,6 +163,7 @@ services:
   #   consola duran hasta que se recrea el contenedor.
   # - Consola de administracion: http://localhost:8085/gubuy/admin/ (nginx no la publica).
   keycloak:
+    restart: unless-stopped
     image: quay.io/keycloak/keycloak:26.0.7
     command: ["start-dev", "--import-realm"]
     environment:
@@ -182,6 +191,7 @@ services:
   # - osixia/openldap solo existe para amd64: en Mac con Apple Silicon, Docker la emula.
   # - LDAP_READONLY_USER crea cn=lectura,<base>: el central busca con esa cuenta de solo lectura.
   ldap:
+    restart: unless-stopped
     image: osixia/openldap:1.5.0
     platform: linux/amd64
     profiles: ["ldap"]
@@ -199,6 +209,7 @@ services:
 
   # Recibe las trazas por OTLP (puerto 4318, solo dentro de la red) y las muestra en http://localhost:16686
   jaeger:
+    restart: unless-stopped
     image: jaegertracing/all-in-one:1.62.0
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
@@ -212,6 +223,7 @@ services:
   # Prometheus guarda las metricas del central cada 5 s (http://localhost:9090) y Grafana las grafica
   # con un tablero ya armado (http://localhost:3001, sin login).
   prometheus:
+    restart: unless-stopped
     image: prom/prometheus:v2.53.0
     profiles: [ "monitoreo" ]
     command: [ "--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d" ]
@@ -222,6 +234,7 @@ services:
       - "9090:9090"
 
   grafana:
+    restart: unless-stopped
     image: grafana/grafana:11.1.0
     profiles: [ "monitoreo" ]
     depends_on:

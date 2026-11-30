@@ -23,7 +23,7 @@ Docker. El `.env` es opcional (ver `.env.example`). `docker compose down -v` baj
 - **Backoffice y consola de Keycloak:** `admin` / `admin-solo-desarrollo`.
 - **Ingreso con gub.uy** ([ADR-0026](docs/decisiones/0026-keycloak-en-lugar-de-gubuy.md)): la cédula es el usuario y la clave
   es `carga-solo-desarrollo`. Choferes demo: `41000019`, `41000025`, `41000031`, `41000047` y `41000053`.
-  En el padrón PDI: `22222222`. Ciudadano sin otro rol: `12345672`.
+  Responsable de empresa (Fletes del Litoral, con los datos demo): `12345672`.
 
 ## Datos y pruebas
 

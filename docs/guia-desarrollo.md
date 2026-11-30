@@ -174,9 +174,13 @@ En http://localhost:3000/ingresar → *Ingresar con gub.uy* aparece su pantalla 
 | Cédula | Persona | Para mostrar |
 |---|---|---|
 | `41000019`, `41000025`, `41000031`, `41000047`, `41000053` | Choferes demo 1 a 5 | Rol CHOFER (con `pruebas/datos-demo.sql` cargado) |
-| `11111111`, `22222222`, `33333333` | Ana Perez, Luis Gomez, Marta Silva | Están en el padrón del simulador PDI: se completa la fecha de nacimiento desde DNIC |
-| `31234565` | Funcionaria Demo | Asignarle una empresa desde el backoffice |
-| `12345672` | Ciudadana De Prueba | Ciudadano sin otro rol |
+| `12345672` | Ciudadana De Prueba | Responsable de Fletes del Litoral (con `pruebas/datos-demo.sql` cargado): Mi empresa, nueva guía con vista previa del recorrido, infracciones y descargo |
+| `11111111`, `22222222`, `33333333` | Ana Perez, Luis Gomez, Marta Silva | Choferes de los datos iniciales (V2) |
+| `31234565` | Funcionaria Demo | Habilitarla como funcionaria desde el backoffice |
+
+Todos están en el padrón del simulador de la PDI, así que al ingresar se completa la fecha de nacimiento
+desde DNIC. Un chofer activo no puede actuar como responsable de empresa (ADR-0025): para la parte de
+empresa se usa la cédula `12345672`.
 
 Para agregar personas: en la consola (http://localhost:8085/gubuy/admin/ → realm *gubuy* → *Users* →
 *Add user*, completando los atributos `numero_documento` y `nombre_completo`, y en *Credentials* una
@@ -238,8 +242,8 @@ El script registra un viaje como lo haría la app (INICIO y FIN de un chofer que
 un recorrido desviado. El fin de viaje trae los pesajes (P4) y la detección abre un caso de desvío;
 los pesajes del camión DEMO53 abren casos de exceso de carga. Imprime el enlace a la traza en Jaeger
 (celular → central → cola → nodo Balanzas). Después:
-- **Empresa:** ingresar con gub.uy con la cédula `41000019` (responsable de Fletes del Litoral) →
-  *Infracciones* → ver la evidencia y presentar el descargo.
+- **Empresa:** ingresar con gub.uy con la cédula `12345672` (responsable de Fletes del Litoral) →
+  *Mi empresa* → *Infracciones* → ver la evidencia y presentar el descargo.
 - **Funcionario:** habilitar una cédula en el backoffice (*Funcionarios*), ingresar con gub.uy →
   *Casos de fiscalización* → resolver con fundamento.
 - **Administrador:** backoffice → *Reglas de fiscalización*, para cambiar los umbrales sin redesplegar.

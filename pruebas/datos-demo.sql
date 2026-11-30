@@ -7,6 +7,7 @@
 -- Se puede correr más de una vez: primero borra lo que haya cargado antes (matrículas DEMO y
 -- empresas 7001 a 7005). No toca los datos de desarrollo ni los de otras pruebas.
 -- Los choferes demo ingresan con gub.uy (Keycloak de desarrollo, clave carga-solo-desarrollo) con las cedulas 41000019, 41000025, 41000031, 41000047, 41000053 (empresas 7001 a 7005).
+-- La responsable de Fletes del Litoral (7001) es la Ciudadana De Prueba, cedula 12345672 (al final del script).
 -- Está armado para que en las cifras públicas se vea la regla: "Refrigerada" y "Supermercados"
 -- quedan con menos de 3 empresas y se agrupan en "Otros"; un mes del año tiene un solo viaje y
 -- figura como "Reservado".
@@ -79,10 +80,18 @@ WHERE e.numero_empresa BETWEEN 7001 AND 7005
   AND NOT (date_trunc('month', now() - (k * 9 || ' days')::interval) = date_trunc('month', now() - interval '6 months')
            AND e.numero_empresa <> 7003);
 
--- El chofer demo 1 es ademas responsable de su empresa, para mostrar las infracciones y el descargo.
--- Su usuario se crea al primer ingreso con gub.uy: si todavia no ingreso, volver a correr este script.
+-- Responsable de Fletes del Litoral (7001): la Ciudadana De Prueba (12345672 en Keycloak), para
+-- registrar guias con vista previa del recorrido, ver las infracciones y presentar el descargo.
+-- No puede ser un chofer: un chofer activo no ejerce como responsable (ADR-0025), y las personas del
+-- padron PDI (11111111, 22222222, 33333333) son choferes en los datos iniciales (V2).
+-- Se crea su usuario si todavia no ingreso: al ingresar con gub.uy se lo encuentra por cedula y se le
+-- asignan los roles y la verificacion con DNIC como a cualquiera.
+INSERT INTO usuario (cedula, correo, nombre)
+VALUES ('12345672', 'ciudadana.prueba@correo.uy', 'Ciudadana De Prueba')
+ON CONFLICT (cedula) DO NOTHING;
+
 INSERT INTO vinculo_empresa_usuario (usuario_id, empresa_id, tipo, estado, solicitado_en, aprobado_en, aprobado_por)
 SELECT u.id, e.id, 'RESPONSABLE', 'ACTIVO', now(), now(), 'datos-demo'
-FROM usuario u, empresa e WHERE u.cedula = '41000019' AND e.numero_empresa = 7001;
+FROM usuario u, empresa e WHERE u.cedula = '12345672' AND e.numero_empresa = 7001;
 
 COMMIT;
