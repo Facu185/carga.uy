@@ -139,8 +139,11 @@
 (function () {
     var COLORES = ['#1f77b4', '#d62728', '#2ca02c', '#9467bd', '#ff7f0e', '#17becf'];
     var mapa = L.map('mapa').setView([-33.9, -56.3], 7);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18, attribution: '&copy; OpenStreetMap'
+    // OSM bloquea los pedidos de teselas sin Referer ("Access blocked"), y la pagina responde con
+    // Referrer-Policy: same-origin (SesionJsf). La capa manda solo el origen, como el mapa de la SPA.
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18, attribution: '&copy; OpenStreetMap',
+        referrerPolicy: 'strict-origin-when-cross-origin'
     }).addTo(mapa);
 
     var capa = L.layerGroup().addTo(mapa);
