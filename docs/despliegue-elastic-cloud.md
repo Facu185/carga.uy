@@ -263,11 +263,44 @@ cd /root/application && docker-compose exec -T db psql -U carga -d carga < prueb
 | El admin no entra | Se está usando la contraseña de desarrollo; tras 5 intentos fallidos, se bloquea 15 minutos | Usar la del `.env`. Para desbloquear: `docker-compose exec -T db psql -U carga -d carga -c "UPDATE cuenta_interna SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE nombre_usuario = 'admin';"` |
 | La consola web no abre | Bloqueador de anuncios en el navegador | Desactivarlo para `app.elasticloud.uy`, o usar *Duplicate Session* |
 
-## 11. Pendiente
+## 11. Nodos periféricos en Render (otra PaaS)
 
-- La letra pide los nodos periféricos (Balanzas y Tracking) en **otra plataforma** PaaS o IaaS.
-  Hoy corren en el mismo nodo de Elastic Cloud; al moverlos, el central les habla por `https://`
-  (variables `NODO_BALANZAS_URL` y, en el nodo Tracking, la URL del central).
+La letra pide los nodos periféricos en **otra plataforma** PaaS o IaaS con cuenta gratuita. Desde el
+2026-12-03 corren en **Render** (plan gratuito, sin tarjeta), en `https://carga-uy-nodos.onrender.com`:
+
+- Un solo servicio web con los dos nodos ([docker/nodos-render/Dockerfile](../docker/nodos-render/Dockerfile)):
+  el plan gratuito exige que el servicio escuche un puerto, y Tracking no escucha ninguno (solo envía).
+  [iniciar.sh](../docker/nodos-render/iniciar.sh) arranca Tracking en segundo plano y Balanzas (WildFly)
+  en el puerto `$PORT` que define Render. Los dos procesos entran en los 512 MB del plan.
+- Variables del servicio en Render: `NODO_BALANZAS_TOKEN` y `NODO_TRACKING_TOKEN` (los mismos valores
+  que en el `.env` de Elastic Cloud) y
+  `CENTRAL_INGESTA_URL=https://env-8268946.web.elasticloud.uy/carga/api/tracking/posiciones`.
+  Health check `/`, Auto-Deploy apagado (se redespliega a mano con *Manual Deploy*).
+- Render duerme el servicio gratuito tras 15 minutos sin pedidos entrantes. Un monitor de UptimeRobot
+  (gratuito) consulta `https://carga-uy-nodos.onrender.com/` cada 5 minutos para mantenerlo despierto.
+- El central consulta Balanzas en la URL registrada en *Backoffice → Nodos* (la base manda, ADR-0009):
+  `https://carga-uy-nodos.onrender.com/balanzas/api/pesadas`.
+
+Tokens propios en Elastic Cloud (los de desarrollo están en el repositorio público). Una sola vez:
+
+```bash
+cd /root/application && for v in NODO_BALANZAS_TOKEN NODO_TRACKING_TOKEN; do grep -q "^$v=" .env || echo "$v=$(openssl rand -hex 24)" >> .env; done && docker-compose up -d --no-build && grep -E '^NODO_(BALANZAS|TRACKING)_TOKEN=' .env
+```
+
+Probar Balanzas desde Elastic Cloud con el token del `.env`:
+
+```bash
+cd /root/application && T=$(grep '^NODO_BALANZAS_TOKEN=' .env | cut -d= -f2-) && curl -s -m 60 -H "X-Nodo-Token: $T" "https://carga-uy-nodos.onrender.com/balanzas/api/pesadas?matricula=STZ1234&fecha=$(date +%F)"; echo; unset T
+```
+
+Los contenedores `balanzas` y `tracking` de Elastic Cloud quedan **detenidos** (`docker-compose stop
+balanzas tracking`), no borrados: son el plan B. Si Render falla, `docker-compose start balanzas tracking`
+y en *Nodos* volver a `http://balanzas:8080/balanzas/api/pesadas`. Con `restart: unless-stopped` un
+contenedor detenido a mano no vuelve a arrancar solo; ojo con `docker-compose up -d`, que sí los levanta
+(después, volver a detenerlos).
+
+## 12. Pendiente
+
 - El ingreso con **ID Uruguay real** necesita que se registre
   `https://env-8268946.web.elasticloud.uy/carga/api/auth/gubuy/callback` en el cliente de testing.
   Mientras tanto, por pedido del docente, se usa Keycloak (ADR-0026).

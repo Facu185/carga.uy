@@ -239,15 +239,17 @@ button:disabled { opacity: 0.6; cursor: default; }
 
 /* ---------- Backoffice ---------- */
 .bo-encabezado { background: var(--asfalto); color: #fff; }
-.bo-encabezado-interior { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; display: flex; align-items: stretch; gap: 2rem; flex-wrap: wrap; }
-.bo-marca { display: flex; align-items: center; gap: 0.6rem; padding: 0.9rem 0; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 1.45rem; color: #fff; text-decoration: none; }
+/* Dos filas: arriba la marca y la cuenta; abajo el menú a todo el ancho, para que las secciones del
+   administrador (siete) entren sin tener que deslizar la barra */
+.bo-encabezado-interior { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; display: flex; align-items: stretch; gap: 0 2rem; flex-wrap: wrap; }
+.bo-marca { flex: 1; display: flex; align-items: center; gap: 0.6rem; padding: 0.9rem 0; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 1.45rem; color: #fff; text-decoration: none; }
 .bo-marca:hover { color: #fff; }
 .bo-marca span { font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; font-weight: 400; font-size: 0.95rem; color: #c6ced3; }
-.bo-nav { display: flex; gap: 0.25rem; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.bo-nav { order: 3; flex-basis: 100%; display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; border-top: 1px solid rgba(255, 255, 255, 0.12); margin: 0 -0.85rem; }
 /* El menú se sigue pudiendo deslizar en pantallas angostas, pero sin la barra gris */
 .bo-nav::-webkit-scrollbar { display: none; }
 /* La sección activa se marca con la línea amarilla de la ruta */
-.bo-nav a { display: flex; align-items: center; gap: 0.45rem; padding: 0 0.85rem; color: #d5dbde; text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+.bo-nav a { display: flex; align-items: center; gap: 0.45rem; padding: 0.7rem 0.85rem 0.6rem; color: #d5dbde; text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; }
 .bo-nav a:hover { color: #fff; }
 .bo-nav a.active { color: #fff; font-weight: 700; border-bottom-color: var(--senal); }
 .bo-usuario { display: flex; align-items: center; gap: 0.9rem; padding: 0.6rem 0; }
@@ -355,10 +357,8 @@ button:disabled { opacity: 0.6; cursor: default; }
   .panel { padding: 1.5rem; }
   .sitio-usuario { display: none; }
   .bo-encabezado-interior { gap: 0 1rem; }
-  .bo-nav { order: 3; flex-basis: 100%; }
   .bo-nav a { padding: 0.6rem 0.75rem; }
   .bo-usuario span { display: none; }
-  .bo-marca { flex: 1; }
   .avisos { left: 1rem; right: 1rem; }
   .ficha-datos { grid-template-columns: 1fr; }
   .grilla-secciones { grid-template-columns: 1fr; }
