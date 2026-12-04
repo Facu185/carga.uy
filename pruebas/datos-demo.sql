@@ -34,10 +34,11 @@ INSERT INTO empresa (nombre, razon_social, numero_empresa, rubro_id, fecha_alta)
     ('Camiones del Este', 'Camiones del Este S.R.L.', 7004, 2, DATE '2025-02-20'),
     ('Transportes Colonia', 'Transportes Colonia S.A.', 7005, 5, DATE '2025-05-05');
 
--- Dos camiones por empresa: el segundo de cada una, con la ITV vencida
-INSERT INTO vehiculo (empresa_id, matricula, marca, modelo, peso_kg, capacidad_carga_kg,
+-- Dos camiones por empresa: el segundo de cada una, con la ITV vencida.
+-- Con capacidad en m3: sin ella no se puede registrar una guia que declare volumen.
+INSERT INTO vehiculo (empresa_id, matricula, marca, modelo, peso_kg, capacidad_carga_kg, capacidad_volumen_m3,
                       numero_permiso, permiso_desde, permiso_hasta, itv_vencimiento)
-SELECT e.id, 'DEMO' || (e.numero_empresa - 7000) || n, 'Scania', 'R450', 9000, 26000,
+SELECT e.id, 'DEMO' || (e.numero_empresa - 7000) || n, 'Scania', 'R450', 9000, 26000, 90,
        'PNC-' || e.numero_empresa || '-' || n, DATE '2026-01-01', DATE '2027-12-31',
        CASE WHEN n = 1 THEN DATE '2027-06-30' ELSE DATE '2026-06-30' END
 FROM empresa e CROSS JOIN generate_series(1, 2) AS n
@@ -51,9 +52,9 @@ FROM empresa e WHERE e.numero_empresa BETWEEN 7001 AND 7005;
 
 -- Un camion con la capacidad declarada baja (9.000 + 12.000 kg): sus pesadas del nodo Balanzas
 -- (entre 24 y 33 t) siempre superan el maximo, y la deteccion abre casos de exceso de carga.
-INSERT INTO vehiculo (empresa_id, matricula, marca, modelo, peso_kg, capacidad_carga_kg,
+INSERT INTO vehiculo (empresa_id, matricula, marca, modelo, peso_kg, capacidad_carga_kg, capacidad_volumen_m3,
                       numero_permiso, permiso_desde, permiso_hasta, itv_vencimiento)
-SELECT id, 'DEMO53', 'Volvo', 'FM', 9000, 12000, 'PNC-7003-3', DATE '2026-01-01', DATE '2027-12-31', DATE '2027-06-30'
+SELECT id, 'DEMO53', 'Volvo', 'FM', 9000, 12000, 60, 'PNC-7003-3', DATE '2026-01-01', DATE '2027-12-31', DATE '2027-06-30'
 FROM empresa WHERE numero_empresa = 7003;
 
 -- Una guía por empresa, cada 9 días, durante el último año. Tipo de carga y rubro rotan de forma que
