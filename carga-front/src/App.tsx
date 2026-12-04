@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { AvisoSesion } from './componentes/AvisoSesion'
+import { AvisosDeMensajes } from './componentes/AvisosDeMensajes'
 import { RutaProtegida } from './auth/RutaProtegida'
 import { Inicio } from './pages/Inicio'
 import { NoEncontrado } from './pages/NoEncontrado'
@@ -41,6 +42,7 @@ export default function App() {
   return (
     <AuthProvider>
       <AvisoSesion />
+      <AvisosDeMensajes />
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Inicio />} />
