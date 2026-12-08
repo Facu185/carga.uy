@@ -5,7 +5,6 @@ import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.inject.Inject;
 import jakarta.jms.JMSContext;
-import jakarta.jms.JMSDestinationDefinition;
 import jakarta.jms.Queue;
 import jakarta.json.bind.Jsonb;
 import jakarta.json.bind.JsonbBuilder;
@@ -40,13 +39,10 @@ import java.util.logging.Logger;
  * El aviso va a una cola y no a una llamada directa a P5 para que este frente no dependa de que la
  * deteccion de incumplimientos este terminada, ni de que ande en este momento.
  */
-@JMSDestinationDefinition(
-        name = SincronizacionPesajesBean.COLA,
-        interfaceName = "jakarta.jms.Queue",
-        destinationName = "cola_pesadas")
 @Stateless
 public class SincronizacionPesajesBean implements SincronizacionPesajesLocal {
 
+    /** Nombre JNDI de la cola en el broker compartido: lo publica configure.cli (external-jms-queue, ADR-0027). */
     public static final String COLA = "java:/jms/queue/pesadas";
 
     private static final Logger LOG = Logger.getLogger(SincronizacionPesajesBean.class.getName());

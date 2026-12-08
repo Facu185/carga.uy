@@ -35,28 +35,31 @@ module add --name=org.postgresql \
   exception-sorter-class-name=org.jboss.jca.adapters.jdbc.extensions.postgres.PostgreSQLExceptionSorter, \
   enabled=true)
 
-# La cola JMS de posiciones la crea la anotacion @JMSDestinationDefinition del MDB
-# (ver PosicionMDB), por eso no se declara aca.
-
-# --- Mensajeria de posiciones (frente P4) ---
-# Si PosicionMDB no puede guardar una posicion (por ejemplo, la base no responde) deshace la
-# transaccion y Artemis la vuelve a entregar: hasta 5 intentos, esperando 1 s, 2 s, 4 s... (tope 30 s).
-# Despues va a la DLQ que ya trae WildFly, en vez de reintentarse para siempre.
-# Tamaño y paginado: los mismos valores del address-setting "#" de standalone-full, para no cambiar
-# el comportamiento actual. La politica de saturacion definitiva se decide aparte (paso 2 de P4).
-/subsystem=messaging-activemq/server=default/address-setting=jms.queue.cola_posiciones:add( \
-  dead-letter-address=jms.queue.DLQ, \
-  expiry-address=jms.queue.ExpiryQueue, \
-  max-delivery-attempts=5, \
-  redelivery-delay=1000, \
-  redelivery-multiplier=2.0, \
-  max-redelivery-delay=30000, \
-  max-size-bytes=10485760, \
-  page-size-bytes=2097152, \
-  address-full-policy=PAGE)
-# Habilita la administracion JMX de Artemis: de ahi saca MonitorColaPosiciones cuantas posiciones
-# esperan en la cola (metrica carga_tracking_cola_pendientes).
-/subsystem=messaging-activemq/server=default:write-attribute(name=jmx-management-enabled, value=true)
+# --- Mensajeria: broker Artemis compartido (frente P4, ADR-0027) ---
+# Todas las instancias del central usan el mismo Artemis (servicio "artemis" del compose, con volumen), asi
+# la cola se reparte entre replicas y los mensajes sobreviven a recrear un central. Se quita el broker
+# embebido y se conecta al externo conservando los nombres JNDI que usa el codigo.
+# La politica de cola_posiciones (5 intentos con espera 1 s, 2 s, 4 s... tope 30 s, luego DLQ; 10 MiB y
+# paginado) ahora vive en el broker: docker/artemis/broker.properties.
+# enable-amq1-prefix=false: la direccion en el broker es "cola_posiciones", no "jms.queue.cola_posiciones".
+/subsystem=messaging-activemq/server=default:remove
+/socket-binding-group=standard-sockets/remote-destination-outbound-socket-binding=artemis:add( \
+  host=${env.ARTEMIS_HOST:artemis}, \
+  port=${env.ARTEMIS_PUERTO:61616})
+/subsystem=messaging-activemq/remote-connector=artemis:add(socket-binding=artemis)
+# Mismo nombre que el adaptador del broker embebido: los MDB y el JMSContext por defecto lo siguen usando.
+/subsystem=messaging-activemq/pooled-connection-factory=activemq-ra:add( \
+  connectors=[artemis], \
+  entries=[java:/JmsXA, java:jboss/DefaultJMSConnectionFactory], \
+  transaction=xa, \
+  user=${env.ARTEMIS_USUARIO:artemis}, \
+  password=${env.ARTEMIS_PASSWORD:artemis-solo-desarrollo}, \
+  enable-amq1-prefix=false)
+/subsystem=ejb3:write-attribute(name=default-resource-adapter-name, value=activemq-ra)
+/subsystem=messaging-activemq/external-jms-queue=cola_posiciones:add(entries=[java:/jms/queue/posiciones], enable-amq1-prefix=false)
+/subsystem=messaging-activemq/external-jms-queue=cola_pesadas:add(entries=[java:/jms/queue/pesadas], enable-amq1-prefix=false)
+/subsystem=messaging-activemq/external-jms-queue=cola_viajes_finalizados:add(entries=[java:/jms/queue/viajes-finalizados], enable-amq1-prefix=false)
+# MonitorColaPosiciones lee la profundidad de cola_posiciones por Jolokia (ARTEMIS_JOLOKIA_URL).
 
 # --- Estadisticas del pool de conexiones (frente P4) ---
 # MonitorRecursos las lee por JMX y las publica en /carga/api/metricas para la prueba de performance.

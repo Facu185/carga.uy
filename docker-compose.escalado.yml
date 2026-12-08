@@ -1,0 +1,25 @@
+# Varias replicas del central detras de nginx (etapa 1 de docs/solicitud-escalado-horizontal.md).
+# Se suma al compose principal:
+#   CENTRAL_REPLICAS_EXTRA=2 docker compose -f docker-compose.yml -f docker-compose.escalado.yml up -d --build
+#
+# - "central" sigue igual: publica 8080/9990, ejecuta las agendas y recibe la ingesta de los nodos.
+# - "central-replica" agrega N instancias sin puertos publicados y con las agendas apagadas (si no,
+#   cada replica sincronizaria pesajes y detectaria casos por su cuenta).
+# - Las dos responden al alias central-replicas: nginx reparte entre todas, con afinidad por cookie
+#   para las vistas JSF, y Prometheus lee cada una.
+# - La ingesta tambien se reparte: los nodos de tracking y el generador envian por nginx y todas las
+#   instancias encolan y consumen en el broker compartido "artemis" (etapa 2, ADR-0027).
+services:
+  central-replica:
+    extends:
+      file: docker-compose.yml
+      service: central
+    ports: !reset []
+    environment:
+      PESAJES_AGENDA_ACTIVA: "false"
+      FISCALIZACION_AGENDA_ACTIVA: "false"
+    networks:
+      default:
+        aliases: [central-replicas]
+    deploy:
+      replicas: ${CENTRAL_REPLICAS_EXTRA:-1}

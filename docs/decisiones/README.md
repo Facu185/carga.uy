@@ -15,7 +15,7 @@ Plantilla: [plantilla.md](plantilla.md).
 | [0005](0005-autorizacion-y-concurrencia-de-guias.md) | Autorización y concurrencia al crear guías | Aceptada |
 | [0006](0006-obtencion-de-pesajes.md) | Obtención de pesajes: circuito compartido, deduplicación en la base y aviso por cola | Aceptada |
 | [0007](0007-seguridad-de-nodos-y-endpoints-p4.md) | Autenticación de los nodos periféricos y roles en los endpoints de P4 | Aceptada |
-| [0008](0008-volumen-y-saturacion-de-tracking.md) | Volumen objetivo de Tracking y política de saturación | Aceptada |
+| [0008](0008-volumen-y-saturacion-de-tracking.md) | Volumen objetivo de Tracking y política de saturación | Aceptada; broker modificado por ADR-0027 |
 | [0009](0009-administracion-de-nodos-perifericos.md) | Administración de nodos periféricos: la base manda | Aceptada |
 | [0010](0010-integraciones-de-p4-con-p3-y-p5.md) | Integraciones de P4 con P3 (fin de viaje) y con P5 (recorrido) | Aceptada |
 | [0011](0011-autenticacion-del-abm-jsf.md) | Adaptador JWT para conservar el ABM JSF P2 | Aceptada para corrección P2 |
@@ -34,3 +34,4 @@ Plantilla: [plantilla.md](plantilla.md).
 | [0024](0024-vista-previa-guias-ide-ors.md) | Vista previa de guías con sugerencias IDE, ruta ORS por peso y mapa Leaflet | Aceptada para flujo solicitado; validación real pendiente |
 | [0025](0025-incompatibilidad-chofer-responsable.md) | Exclusión bidireccional entre chofer activo y responsable, conservando datos heredados | Aceptada para alcance confirmado; validación real pendiente |
 | [0026](0026-keycloak-en-lugar-de-gubuy.md) | Keycloak en Docker, con usuarios configurados, como proveedor OIDC en lugar de gub.uy | Aceptada (pedido del docente) |
+| [0027](0027-broker-jms-compartido-para-replicas.md) | Broker JMS compartido para ejecutar el central en varias réplicas | Aceptada (acuerdo de P4); modifica ADR-0008 |

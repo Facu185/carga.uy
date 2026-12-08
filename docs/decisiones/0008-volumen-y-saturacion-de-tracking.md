@@ -54,6 +54,9 @@ encolan en una sola transacción (todas o ninguna); las inválidas se informan e
 
 - **Broker:** ActiveMQ Artemis, el embebido en WildFly. Ya está integrado y participa de las
   transacciones JTA, y no suma infraestructura al despliegue en Elastic Cloud.
+  **Modificado por [ADR-0027](0027-broker-jms-compartido-para-replicas.md) (2026-12-07):** el broker
+  pasa a ser un Artemis independiente compartido por todas las instancias del central. Los umbrales,
+  la política sin descarte y los consumidores en competencia de esta decisión se mantienen.
 - **Distribución:** consumidores en competencia (el pool de instancias de `PosicionMDB`) sobre una única
   cola, sin agrupar por matrícula. El orden de la ruta se reconstruye por `instante` y los duplicados
   los descarta la base (`ON CONFLICT`), así que no hace falta procesar cada vehículo en secuencia;
