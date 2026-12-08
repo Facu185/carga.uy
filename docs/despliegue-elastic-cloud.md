@@ -134,6 +134,7 @@ GUBUY_CLIENT_SECRET=$(openssl rand -hex 24)
 KEYCLOAK_ADMIN_PASSWORD=$(openssl rand -hex 12)
 JWT_SECRET=$(openssl rand -hex 32)
 ADMIN_INICIAL_PASSWORD=$(openssl rand -hex 8)
+ARTEMIS_PASSWORD=$(openssl rand -hex 16)
 EOF
 grep ADMIN_INICIAL_PASSWORD .env
 ```
@@ -145,6 +146,8 @@ grep ADMIN_INICIAL_PASSWORD .env
 - **`GUBUY_CLIENT_SECRET`:** lo leen Keycloak (secreto del cliente `carga-uy-local`) y el central, así que
   con una sola línea quedan de acuerdo.
 - **Claves generadas:** se reemplazan las de desarrollo, que son públicas en el repo.
+- **`ARTEMIS_PASSWORD`:** clave del broker JMS compartido (ADR-0027). La leen el broker y el central. El
+  broker la fija al crear su volumen `artemis-datos`: cambiarla después requiere borrar ese volumen.
 - **La contraseña del admin** es la que muestra la última línea. El admin se crea **una sola vez**, en
   el primer arranque, con esa contraseña. Después se cambia desde el backoffice.
 
@@ -200,6 +203,31 @@ cd /root/application && git pull && DOCKER_BUILDKIT=0 nohup docker-compose up -d
 El override y el `.env` del servidor se conservan, porque git no los toca. Si solo cambió el frontend
 o el central, se pueden nombrar para que sea más rápido:
 `docker-compose up -d --build frontend central`.
+
+### Pasar al broker JMS compartido (servidor desplegado antes del 2026-12-08)
+
+Desde ADR-0027 el broker ya no está dentro del central: es el servicio `artemis`, con volumen. El broker
+embebido anterior **no tenía volumen** y sus mensajes pendientes no se migran: si se cambia de versión
+con posiciones en la cola, se pierden. Se cambia con la cola vacía:
+
+1. Detener el envío de posiciones: suspender el servicio de tracking en Render (o
+   `docker-compose stop tracking` si corre acá).
+2. Esperar a que la cola quede en 0:
+   `curl -s localhost:8080/carga/api/metricas | grep '^carga_tracking_cola_pendientes'`.
+3. Agregar la clave del broker y desplegar:
+
+```bash
+cd /root/application && git pull
+grep -q '^ARTEMIS_PASSWORD=' .env || echo "ARTEMIS_PASSWORD=$(openssl rand -hex 16)" >> .env
+docker-compose config --quiet && echo "config OK"
+DOCKER_BUILDKIT=0 nohup docker-compose up -d --build > /root/up.log 2>&1 &
+```
+
+4. Cuando el central responda, reactivar el tracking. `carga_tracking_cola_pendientes` tiene que volver
+   a mostrar números de 0 en adelante; `-1` significa que el central no puede leer el broker (revisar
+   `ARTEMIS_PASSWORD`).
+
+El broker es otro proceso Java: si el nodo queda corto de memoria, subir los cloudlets.
 
 ### Pasar del simulador de gub.uy a Keycloak (servidor desplegado antes del 2026-11-18)
 

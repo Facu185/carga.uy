@@ -12,6 +12,12 @@ import java.util.Optional;
 @Stateless
 public class CuentaInternaDAO {
 
+    /** Espacio del bloqueo consultivo del alta inicial ("ADMI"); distinto de los demas del sistema. */
+    static final int ESPACIO_ALTA_INICIAL = 0x41444d49;
+
+    /** Visibles en el paquete: AltaInicialConcurrentePostgresTest ejecuta este mismo SQL en PostgreSQL real. */
+    static final String SQL_BLOQUEO_ALTA_INICIAL = "select count(*) from pg_advisory_xact_lock(?, ?)";
+
     @PersistenceContext(unitName = "cargaPU")
     EntityManager em;
 
@@ -44,5 +50,22 @@ public class CuentaInternaDAO {
     public CuentaInterna guardar(CuentaInterna cuenta) {
         em.persist(cuenta);
         return cuenta;
+    }
+
+    /**
+     * Alta de la primera cuenta, segura con varias replicas arrancando a la vez: el bloqueo de PostgreSQL
+     * dura hasta el fin de la transaccion, asi que la segunda replica espera y despues ve la cuenta creada.
+     *
+     * @return false si ya habia cuentas (por ejemplo, las creo otra replica)
+     */
+    public boolean guardarSiNoHayCuentas(CuentaInterna cuenta) {
+        em.createNativeQuery(SQL_BLOQUEO_ALTA_INICIAL)
+                .setParameter(1, ESPACIO_ALTA_INICIAL)
+                .setParameter(2, 0).getSingleResult();
+        if (contar() > 0) {
+            return false;
+        }
+        em.persist(cuenta);
+        return true;
     }
 }

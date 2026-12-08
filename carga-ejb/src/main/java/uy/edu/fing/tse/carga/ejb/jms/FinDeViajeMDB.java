@@ -5,7 +5,6 @@ import jakarta.ejb.ActivationConfigProperty;
 import jakarta.ejb.EJB;
 import jakarta.ejb.MessageDriven;
 import jakarta.ejb.MessageDrivenContext;
-import jakarta.jms.JMSDestinationDefinition;
 import jakarta.jms.Message;
 import jakarta.jms.MessageListener;
 import jakarta.json.bind.Jsonb;
@@ -39,10 +38,6 @@ import java.util.logging.Logger;
  * despues de la sincronizacion y en la misma transaccion: si la deteccion falla, el mensaje se
  * reentrega y las dos cosas se repiten sin duplicar nada.
  */
-@JMSDestinationDefinition(
-        name = FinDeViajeMDB.COLA,
-        interfaceName = "jakarta.jms.Queue",
-        destinationName = "cola_viajes_finalizados")
 @MessageDriven(activationConfig = {
         @ActivationConfigProperty(propertyName = "destinationLookup", propertyValue = FinDeViajeMDB.COLA),
         @ActivationConfigProperty(propertyName = "destinationType", propertyValue = "jakarta.jms.Queue"),
@@ -50,6 +45,7 @@ import java.util.logging.Logger;
 })
 public class FinDeViajeMDB implements MessageListener {
 
+    /** Nombre JNDI de la cola en el broker compartido: lo publica configure.cli (external-jms-queue, ADR-0027). */
     public static final String COLA = "java:/jms/queue/viajes-finalizados";
     static final String METRICA = "carga_viajes_finalizados_total";
     /** Un viaje mas largo que esto es casi seguro un dato mal cargado: no se recorren meses de dias. */

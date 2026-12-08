@@ -768,7 +768,9 @@ Sin sesión. Servicio `InformacionPublicaLocal` (`@PermitAll`), recurso `/carga/
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | central | base `carga` en el contenedor `db` |
 | `NODO_BALANZAS_URL` | `PesajeBean` | `http://balanzas:8080/balanzas/api/pesadas` |
 | `SIMULADOR_PDI_URL` | `PdiBean` | `http://localhost:8080/simulador-pdi/ServicioDnicImpl?wsdl` |
-| `CENTRAL_INGESTA_URL` | nodo Tracking | `http://central:8080/carga/api/tracking/posiciones` |
+| `CENTRAL_INGESTA_URL` | nodo Tracking y generador | `http://frontend/carga/api/tracking/posiciones` (por nginx, que reparte entre instancias del central; ADR-0027) |
+| `ARTEMIS_HOST`, `ARTEMIS_PUERTO`, `ARTEMIS_USUARIO`, `ARTEMIS_PASSWORD` | central (broker JMS compartido, ADR-0027) y servicio `artemis` | `artemis`, `61616`, `artemis` / valor de desarrollo |
+| `ARTEMIS_JOLOKIA_URL` | `MonitorColaPosiciones` (profundidad de `cola_posiciones`) | `http://artemis:8161/console/jolokia` |
 | `TRACKING_INTERVALO_MS` | nodo Tracking | `5000` |
 | `BALANZAS_DEMORA_MS`, `BALANZAS_FALLA` | nodo Balanzas | `0`, `false` |
 | `TRACKING_COLA_UMBRAL_ALTO`, `TRACKING_COLA_UMBRAL_BAJO`, `TRACKING_REINTENTAR_SEG`, `TRACKING_LOTE_MAX` | central (ingesta de posiciones, ADR-0008) | `18000`, `9000`, `30`, `500` |

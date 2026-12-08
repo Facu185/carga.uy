@@ -6,5 +6,12 @@ global:
 scrape_configs:
   - job_name: central
     metrics_path: /carga/api/metricas
-    static_configs:
-      - targets: ["central:8080"]
+    # Por DNS y no con un destino fijo: con varias replicas (docker-compose.escalado.yml) el alias
+    # central-replicas devuelve todas y cada una se lee por separado (instance = IP:puerto).
+    # Una instancia caida sale del DNS y desaparece en vez de quedar con up=0: el tablero de Grafana la
+    # muestra con count(up{job="central"} == 1) ("Instancias del central que responden").
+    dns_sd_configs:
+      - names: ["central-replicas"]
+        type: A
+        port: 8080
+        refresh_interval: 10s

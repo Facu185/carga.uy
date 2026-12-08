@@ -40,8 +40,13 @@ public class InicializadorAdmin {
             LOG.warning("No hay cuentas internas y faltan ADMIN_INICIAL_USUARIO / ADMIN_INICIAL_PASSWORD");
             return;
         }
-        dao.guardar(new CuentaInterna(usuario.trim(), "Administrador inicial",
+        // Con varias replicas, otra pudo crearlo entre el conteo y aca: el DAO lo resuelve en la base.
+        boolean creado = dao.guardarSiNoHayCuentas(new CuentaInterna(usuario.trim(), "Administrador inicial",
                 HashContrasenas.generar(password), Rol.ADMINISTRADOR));
-        LOG.info("Administrador inicial creado: " + usuario.trim());
+        if (creado) {
+            LOG.info("Administrador inicial creado: " + usuario.trim());
+        } else {
+            LOG.info("No se crea el administrador inicial: otra replica creo las cuentas mientras esta arrancaba");
+        }
     }
 }

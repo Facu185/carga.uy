@@ -5,7 +5,6 @@ import jakarta.ejb.ActivationConfigProperty;
 import jakarta.ejb.EJB;
 import jakarta.ejb.MessageDriven;
 import jakarta.ejb.MessageDrivenContext;
-import jakarta.jms.JMSDestinationDefinition;
 import jakarta.jms.Message;
 import jakarta.jms.MessageListener;
 import jakarta.json.bind.Jsonb;
@@ -34,10 +33,6 @@ import java.util.logging.Logger;
  *
  * Idempotente: el mismo idEvento procesado dos veces deja una sola fila (ON CONFLICT en PosicionDAO).
  */
-@JMSDestinationDefinition(
-    name = PosicionMDB.COLA,
-    interfaceName = "jakarta.jms.Queue",
-    destinationName = "cola_posiciones")
 @MessageDriven(activationConfig = {
     @ActivationConfigProperty(propertyName = "destinationLookup", propertyValue = PosicionMDB.COLA),
     @ActivationConfigProperty(propertyName = "destinationType", propertyValue = "jakarta.jms.Queue"),
@@ -45,6 +40,7 @@ import java.util.logging.Logger;
 })
 public class PosicionMDB implements MessageListener {
 
+    /** Nombre JNDI de la cola en el broker compartido: lo publica configure.cli (external-jms-queue, ADR-0027). */
     public static final String COLA = "java:/jms/queue/posiciones";
 
     public static final String PROPIEDAD_RECIBIDO_EN = "recibidoEnMs";

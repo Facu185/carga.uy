@@ -1,5 +1,6 @@
 # Levanta el sistema completo:
 #   db        PostgreSQL + PostGIS
+#   artemis   broker JMS compartido por las instancias del central (ADR-0027)
 #   central   WildFly con carga.ear y el simulador de la PDI
 #   balanzas  nodo periferico (request-response)
 #   tracking  nodo periferico (emite eventos)
@@ -39,6 +40,29 @@ services:
       timeout: 3s
       retries: 15
 
+  # Broker JMS compartido (ADR-0027): todas las instancias del central encolan y consumen aca, asi la ingesta
+  # se reparte entre replicas. El volumen guarda el journal: los mensajes pendientes sobreviven a recrear
+  # el central o el broker. La politica de colas esta en docker/artemis/broker.properties.
+  # - Usuario y clave se fijan al crear la instancia (primer arranque con el volumen vacio); cambiarlos
+  #   despues requiere borrar el volumen artemis-datos.
+  # - Consola y Jolokia (8161) sin publicar: el central lee la profundidad de la cola por la red interna.
+  artemis:
+    restart: unless-stopped
+    image: apache/artemis:2.56.0-alpine
+    environment:
+      ARTEMIS_USER: ${ARTEMIS_USUARIO:-artemis}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD:-artemis-solo-desarrollo}
+      ANONYMOUS_LOGIN: "false"
+    volumes:
+      - artemis-datos:/var/lib/artemis-instance
+      - ./docker/artemis:/var/lib/artemis-instance/etc-override:ro
+    healthcheck:
+      test: ["CMD-SHELL", "/var/lib/artemis-instance/bin/artemis check node --up --silent --url tcp://localhost:61616 --user \"$$ARTEMIS_USER\" --password \"$$ARTEMIS_PASSWORD\""]
+      interval: 10s
+      timeout: 20s
+      retries: 12
+      start_period: 20s
+
   central:
     restart: unless-stopped
     build:
@@ -57,6 +81,12 @@ services:
       TRACKING_COLA_UMBRAL_BAJO: ${TRACKING_COLA_UMBRAL_BAJO:-9000}
       TRACKING_REINTENTAR_SEG: ${TRACKING_REINTENTAR_SEG:-30}
       TRACKING_LOTE_MAX: ${TRACKING_LOTE_MAX:-500}
+      # Broker JMS compartido (ADR-0027): mismas credenciales que el servicio artemis
+      ARTEMIS_HOST: artemis
+      ARTEMIS_PUERTO: "61616"
+      ARTEMIS_USUARIO: ${ARTEMIS_USUARIO:-artemis}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD:-artemis-solo-desarrollo}
+      ARTEMIS_JOLOKIA_URL: http://artemis:8161/console/jolokia
       SIMULADOR_PDI_URL: http://localhost:8080/simulador-pdi/ServicioDnicImpl?wsdl
       PDI_TIMEOUT_MS: ${PDI_TIMEOUT_MS:-3000}
       PDI_REINTENTOS: ${PDI_REINTENTOS:-1}
@@ -97,8 +127,15 @@ services:
     ports:
       - "8080:8080"   # aplicacion
       - "9990:9990"   # consola de administracion de WildFly
+    # nginx (frontend) y Prometheus llegan al central por central-replicas: con docker-compose.escalado.yml
+    # ese nombre tambien devuelve las replicas. Los nodos siguen usando "central" (solo esta instancia).
+    networks:
+      default:
+        aliases: [central-replicas]
     depends_on:
       db:
+        condition: service_healthy
+      artemis:
         condition: service_healthy
 
   balanzas:
@@ -122,11 +159,13 @@ services:
       context: .
       dockerfile: docker/tracking/Dockerfile
     environment:
-      CENTRAL_INGESTA_URL: http://central:8080/carga/api/tracking/posiciones
+      # Por el nginx del frontend, que reparte cada pedido entre las instancias del central (ADR-0027).
+      # Con "central" iria todo a una sola; con "central-replicas" el HttpClient reusaria una conexion.
+      CENTRAL_INGESTA_URL: http://frontend/carga/api/tracking/posiciones
       TRACKING_INTERVALO_MS: ${TRACKING_INTERVALO_MS:-5000}
       NODO_TOKEN: ${NODO_TRACKING_TOKEN:-tracking-solo-desarrollo}
     depends_on:
-      - central
+      - frontend
 
   # Generador de carga para la prueba de performance (P4, ADR-0008). NO arranca con "docker compose up":
   #   docker compose --profile carga run --build --rm generador
@@ -138,7 +177,8 @@ services:
       dockerfile: docker/generador/Dockerfile
     profiles: ["carga"]
     environment:
-      CENTRAL_INGESTA_URL: http://central:8080/carga/api/tracking/posiciones
+      # La ingesta entra por el balanceador como la del nodo tracking; las metricas son de la instancia central
+      CENTRAL_INGESTA_URL: http://frontend/carga/api/tracking/posiciones
       CENTRAL_METRICAS_URL: http://central:8080/carga/api/metricas
       NODO_TOKEN: ${NODO_TRACKING_TOKEN:-tracking-solo-desarrollo}
     volumes:
@@ -252,4 +292,5 @@ services:
 
 volumes:
   pgdata:
+  artemis-datos:
   prometheus-datos:
