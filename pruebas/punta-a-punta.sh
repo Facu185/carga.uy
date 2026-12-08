@@ -188,9 +188,14 @@ echo "== Traza distribuida del ingreso con gub.uy (Jaeger)"
 if [ "$(codigo "$JAEGER/api/services")" = "200" ]; then
   ingresar_con_gubuy "$(cedula_al_azar)"
   TRAZA=""
+  # Cada despliegue (central y simulador) exporta su propio lote cada segundo: se espera a que esten
+  # los tramos de los dos, no solo el primero que llegue a Jaeger.
   for _ in $(seq 1 15); do
     TRAZA=$(curl -s "$JAEGER/api/traces/$TRAZA_CALLBACK")
-    printf '%s' "$TRAZA" | grep -q 'simulador-pdi' && break
+    printf '%s' "$TRAZA" | grep -q '"serviceName":"central"' \
+      && printf '%s' "$TRAZA" | grep -q 'gub.uy POST /token' \
+      && printf '%s' "$TRAZA" | grep -q '"serviceName":"simulador-pdi"' \
+      && break
     sleep 1
   done
   contiene "la traza tiene el tramo del central" "$TRAZA" '"serviceName":"central"'
